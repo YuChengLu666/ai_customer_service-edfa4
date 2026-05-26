@@ -1,24 +1,26 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
+const rawSupabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
-// 檢查 URL 格式是否正確
-const isValidUrl = (url: string) => {
+// Supabase client expects only the origin (e.g. https://xxx.supabase.co).
+// Strip any accidental path suffix like /rest/v1/ that would corrupt auth URLs.
+const normalizeSupabaseUrl = (url: string): string => {
   try {
-    new URL(url);
-    return true;
+    return new URL(url).origin;
   } catch {
-    return false;
+    return '';
   }
 };
 
-if (!supabaseUrl || !supabaseAnonKey || !isValidUrl(supabaseUrl)) {
+const supabaseUrl = normalizeSupabaseUrl(rawSupabaseUrl);
+
+if (!supabaseUrl || !supabaseAnonKey) {
   console.error('Supabase 認證資訊缺失或格式錯誤。請確認環境變數已正確設定。');
 }
 
 // 即使變數錯誤也不要讓整個 JS 執行中斷
 export const supabase = createClient(
-  isValidUrl(supabaseUrl) ? supabaseUrl : 'https://placeholder.supabase.co',
+  supabaseUrl || 'https://placeholder.supabase.co',
   supabaseAnonKey || 'placeholder'
 );
